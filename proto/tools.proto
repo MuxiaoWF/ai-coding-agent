@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package proto;
+
+option go_package = "ai-coding-agent/proto";
+
+service ToolService {
+  rpc ReadFile(ReadFileRequest) returns (ReadFileResponse);
+  rpc ListDirectory(ListDirectoryRequest) returns (ListDirectoryResponse);
+  rpc SearchFiles(SearchFilesRequest) returns (SearchFilesResponse);
+  rpc PatchFile(PatchFileRequest) returns (PatchFileResponse);
+  rpc RunCommand(RunCommandRequest) returns (RunCommandResponse);
+}
+
+message ReadFileRequest {
+  string path = 1;
+  int32 start_line = 2;  // 0-based, inclusive. 0 = start of file
+  int32 end_line = 3;    // 0-based, exclusive. 0 = end of file
+}
+
+message ReadFileResponse {
+  string content = 1;
+  int32 total_lines = 2;
+  bool success = 3;
+  string error = 4;
+}
+
+message ListDirectoryRequest {
+  string path = 1;
+}
+
+message ListDirectoryResponse {
+  repeated FileEntry entries = 1;
+  bool success = 2;
+  string error = 3;
+}
+
+message FileEntry {
+  string name = 1;
+  string path = 2;
+  bool is_dir = 3;
+}
+
+message SearchFilesRequest {
+  string directory = 1;
+  string pattern = 2;     // regex pattern
+  string file_glob = 3;   // e.g. "*.go"
+}
+
+message SearchFilesResponse {
+  repeated SearchResult results = 1;
+  bool success = 2;
+  string error = 3;
+}
+
+message SearchResult {
+  string file_path = 1;
+  int32 line_number = 2;
+  string line_content = 3;
+}
+
+message PatchFileRequest {
+  string file_path = 1;
+  string unified_diff = 2;  // unified diff format
+}
+
+message PatchFileResponse {
+  bool success = 1;
+  string error = 2;
+  string applied_diff = 3;
+}
+
+message RunCommandRequest {
+  string command = 1;
+  string working_dir = 2;
+  int32 timeout_seconds = 3;  // max 30
+}
+
+message RunCommandResponse {
+  string stdout = 1;
+  string stderr = 2;
+  int32 exit_code = 3;
+  bool success = 4;
+  string error = 5;
+}

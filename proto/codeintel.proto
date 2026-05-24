@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package proto;
+
+option go_package = "ai-coding-agent/proto";
+
+service CodeIntelService {
+  rpc IndexFile(IndexFileRequest) returns (IndexFileResponse);
+  rpc FindSymbol(FindSymbolRequest) returns (FindSymbolResponse);
+  rpc SearchCode(SearchCodeRequest) returns (SearchCodeResponse);
+  rpc SemanticSearch(SemanticSearchRequest) returns (SemanticSearchResponse);
+}
+
+message IndexFileRequest {
+  string file_path = 1;
+  string content = 2;
+  string language = 3;  // "go" or "python"
+}
+
+message IndexFileResponse {
+  repeated CodeSymbol symbols = 1;
+  bool success = 2;
+  string error = 3;
+}
+
+message CodeSymbol {
+  string name = 1;
+  string kind = 2;       // "function", "type", "variable", "constant", "import", "method"
+  string file_path = 3;
+  int32 line_start = 4;  // 1-based
+  int32 line_end = 5;
+  string signature = 6;  // e.g. "func Foo(x int) string"
+  string package_name = 7;
+}
+
+message FindSymbolRequest {
+  string name = 1;
+  string project_path = 2;  // optional: scope to project
+}
+
+message FindSymbolResponse {
+  repeated CodeSymbol symbols = 1;
+  bool success = 2;
+  string error = 3;
+}
+
+message SearchCodeRequest {
+  string query = 1;
+  string project_path = 2;
+  string file_glob = 3;  // optional: e.g. "*.go"
+}
+
+message SearchCodeResponse {
+  repeated CodeSearchResult results = 1;
+  bool success = 2;
+  string error = 3;
+}
+
+message CodeSearchResult {
+  string file_path = 1;
+  int32 line_number = 2;
+  string line_content = 3;
+  float score = 4;  // relevance score
+}
+
+message SemanticSearchRequest {
+  string query = 1;
+  string project_path = 2;
+  int32 top_k = 3;  // default 10
+}
+
+message SemanticSearchResponse {
+  repeated SemanticSearchResult results = 1;
+  bool success = 2;
+  string error = 3;
+}
+
+message SemanticSearchResult {
+  string file_path = 1;
+  int32 chunk_index = 2;
+  string chunk_text = 3;
+  float score = 4;  // cosine similarity
+}

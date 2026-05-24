@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package proto;
+
+option go_package = "ai-coding-agent/proto";
+
+message ChatMessage {
+  string session_id = 1;
+  string content = 2;
+  string role = 3;  // "user" or "assistant"
+}
+
+message AgentEvent {
+  oneof event {
+    ThoughtEvent thought = 1;
+    ActionEvent action = 2;
+    ToolOutputEvent tool_output = 3;
+    DiffEvent diff = 4;
+    DoneEvent done = 5;
+    ErrorEvent error = 6;
+  }
+}
+
+message ThoughtEvent {
+  string content = 1;
+}
+
+message ActionEvent {
+  string tool_name = 1;
+  string description = 2;
+  bytes input = 3;
+}
+
+message ToolOutputEvent {
+  string tool_name = 1;
+  bytes output = 2;
+  bool success = 3;
+}
+
+message DiffEvent {
+  string file_path = 1;
+  string diff = 2;
+}
+
+message DoneEvent {
+  string summary = 1;
+}
+
+message ErrorEvent {
+  string message = 1;
+  string code = 2;
+}

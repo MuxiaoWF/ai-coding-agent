@@ -1,0 +1,136 @@
+syntax = "proto3";
+
+package proto;
+
+option go_package = "ai-coding-agent/proto";
+
+service ValidationService {
+  rpc Validate(ValidateRequest) returns (ValidateResponse);
+  rpc RunTests(TestRequest) returns (TestResponse);
+  rpc RunLinter(LintRequest) returns (LintResponse);
+  rpc RunTypeCheck(TypeCheckRequest) returns (TypeCheckResponse);
+  rpc SecurityScan(ScanRequest) returns (ScanResponse);
+  rpc CodeReview(ReviewRequest) returns (ReviewResponse);
+}
+
+// Validate runs all checks and aggregates results.
+message ValidateRequest {
+  string project_path = 1;
+  string language = 2;  // "go" or "python"
+}
+
+message ValidateResponse {
+  TestResult tests = 1;
+  repeated LintResult lint = 2;
+  TypeCheckResult type_check = 3;
+  repeated SecurityIssue security = 4;
+  repeated ReviewComment review = 5;
+  bool success = 6;
+  string error = 7;
+}
+
+// RunTests
+message TestRequest {
+  string project_path = 1;
+  string language = 2;
+}
+
+message TestResponse {
+  TestResult result = 1;
+  bool success = 2;
+  string error = 3;
+}
+
+message TestResult {
+  bool passed = 1;
+  int32 total = 2;
+  int32 passed_count = 3;
+  int32 failed_count = 4;
+  int32 skipped_count = 5;
+  int64 duration_ms = 6;
+  string output = 7;
+}
+
+// RunLinter
+message LintRequest {
+  string project_path = 1;
+  string language = 2;
+}
+
+message LintResponse {
+  repeated LintResult results = 1;
+  bool success = 2;
+  string error = 3;
+}
+
+message LintResult {
+  string file = 1;
+  int32 line = 2;
+  int32 column = 3;
+  string severity = 4;  // "error", "warning", "info"
+  string message = 5;
+  string rule = 6;
+}
+
+// RunTypeCheck
+message TypeCheckRequest {
+  string project_path = 1;
+  string language = 2;
+}
+
+message TypeCheckResponse {
+  TypeCheckResult result = 1;
+  bool success = 2;
+  string error = 3;
+}
+
+message TypeCheckResult {
+  bool passed = 1;
+  repeated TypeCheckError errors = 2;
+}
+
+message TypeCheckError {
+  string file = 1;
+  int32 line = 2;
+  string message = 3;
+}
+
+// SecurityScan
+message ScanRequest {
+  string project_path = 1;
+  string language = 2;
+}
+
+message ScanResponse {
+  repeated SecurityIssue issues = 1;
+  bool success = 2;
+  string error = 3;
+}
+
+message SecurityIssue {
+  string file = 1;
+  int32 line = 2;
+  string severity = 3;  // "high", "medium", "low"
+  string rule_id = 4;
+  string description = 5;
+}
+
+// CodeReview
+message ReviewRequest {
+  string project_path = 1;
+  string diff = 2;
+  string language = 3;
+}
+
+message ReviewResponse {
+  repeated ReviewComment comments = 1;
+  bool success = 2;
+  string error = 3;
+}
+
+message ReviewComment {
+  string file = 1;
+  int32 line = 2;
+  string severity = 3;  // "error", "warning", "suggestion"
+  string comment = 4;
+}

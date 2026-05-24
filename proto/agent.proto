@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package proto;
+
+option go_package = "ai-coding-agent/proto";
+
+import "proto/gateway.proto";
+
+service AgentService {
+  rpc ProcessMessage(ChatMessage) returns (stream AgentEvent);
+  rpc GetSteps(GetStepsRequest) returns (GetStepsResponse);
+}
+
+message GetStepsRequest {
+  string session_id = 1;
+}
+
+message GetStepsResponse {
+  repeated AgentStepData steps = 1;
+  bool success = 2;
+  string error = 3;
+}
+
+message AgentStepData {
+  int32 step_number = 1;
+  string thought = 2;
+  string action = 3;
+  bytes action_input = 4;
+  string observation = 5;
+  string created_at = 6;
+}
