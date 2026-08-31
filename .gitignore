@@ -31,3 +31,7 @@ out/
 .DS_Store
 Thumbs.db
 nul
+
+# Claude
+CLAUDE.md
+docs/

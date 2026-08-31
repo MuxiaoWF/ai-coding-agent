@@ -45,9 +45,11 @@ func newServer(embIdx *embeddings.Index) *server {
 	}
 }
 
-// IndexFile parses a file and stores extracted symbols in memory.
+// IndexFile parses a file and stores extracted symbols (and their
+// relationships) in memory.
 func (s *server) IndexFile(ctx context.Context, req *proto.IndexFileRequest) (*proto.IndexFileResponse, error) {
 	var syms []symbols.Symbol
+	var rels []symbols.Relation
 
 	switch req.Language {
 	case "go":
@@ -59,6 +61,7 @@ func (s *server) IndexFile(ctx context.Context, req *proto.IndexFileRequest) (*p
 			}, nil
 		}
 		syms = s.extractor.ExtractGo(goAST, req.FilePath)
+		rels = s.extractor.ExtractGoRelations(goAST, req.FilePath)
 
 	case "python":
 		mod, err := s.parser.ParsePython([]byte(req.Content))
@@ -69,6 +72,7 @@ func (s *server) IndexFile(ctx context.Context, req *proto.IndexFileRequest) (*p
 			}, nil
 		}
 		syms = s.extractor.ExtractPython(mod, req.FilePath)
+		rels = s.extractor.ExtractPythonRelations(mod, req.FilePath, []byte(req.Content))
 
 	default:
 		return &proto.IndexFileResponse{
@@ -81,9 +85,44 @@ func (s *server) IndexFile(ctx context.Context, req *proto.IndexFileRequest) (*p
 	s.mu.Lock()
 	s.indexed[req.FilePath] = syms
 
-	// Add symbols to the graph
+	// Add symbols to the graph, capturing their assigned IDs so that
+	// name-based relations can be resolved into concrete edges.
+	type symRef struct {
+		id   graph.SymbolID
+		file string
+	}
+	byName := make(map[string][]symRef, len(syms))
 	for _, sym := range syms {
-		s.symGraph.Add(sym)
+		id := s.symGraph.Add(sym)
+		byName[sym.Name] = append(byName[sym.Name], symRef{id: id, file: sym.FilePath})
+	}
+
+	// Resolve relations to edges (same-file preferred, de-duplicated, no self-loops).
+	resolve := func(name, preferFile string) (graph.SymbolID, bool) {
+		refs := byName[name]
+		if len(refs) == 0 {
+			return "", false
+		}
+		for _, r := range refs {
+			if r.file == preferFile {
+				return r.id, true
+			}
+		}
+		return refs[0].id, true // fall back to any symbol with this name
+	}
+	seen := make(map[string]bool)
+	for _, rel := range rels {
+		fromID, ok1 := resolve(rel.FromName, rel.ScopeFile)
+		toID, ok2 := resolve(rel.ToName, rel.ScopeFile)
+		if !ok1 || !ok2 || fromID == toID {
+			continue
+		}
+		key := string(fromID) + "->" + string(toID) + ":" + rel.Rel
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		s.symGraph.AddEdge(fromID, toID, rel.Rel)
 	}
 
 	// Add file content to BM25 index

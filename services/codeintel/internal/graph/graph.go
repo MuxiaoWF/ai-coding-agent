@@ -120,6 +120,16 @@ func (g *Graph) All() []symbols.Symbol {
 	return result
 }
 
+// AllEdges returns every relationship edge in the graph.
+func (g *Graph) AllEdges() []Edge {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+
+	edges := make([]Edge, len(g.edges))
+	copy(edges, g.edges)
+	return edges
+}
+
 // Clear removes all symbols and edges from the graph.
 func (g *Graph) Clear() {
 	g.mu.Lock()

@@ -28,6 +28,17 @@ func NewExtractor() *Extractor {
 	return &Extractor{}
 }
 
+// funcDeclName returns the graph symbol name for a Go function/method
+// declaration, matching the naming used when the symbol node is created.
+// A method on type T is named "(T).Method"; a plain function is "Method".
+func funcDeclName(fn *ast.FuncDecl) string {
+	name := fn.Name.Name
+	if fn.Recv != nil && len(fn.Recv.List) > 0 {
+		return fmt.Sprintf("(%s).%s", extractReceiverType(fn.Recv.List[0].Type), name)
+	}
+	return name
+}
+
 // ExtractGo extracts symbols from a parsed Go AST.
 func (e *Extractor) ExtractGo(goAST *astpkg.GoAST, filePath string) []Symbol {
 	if goAST == nil || goAST.File == nil {
@@ -78,14 +89,13 @@ func (e *Extractor) extractGoFunc(fn *ast.FuncDecl, fset *token.FileSet, filePat
 	end := fset.Position(fn.End())
 
 	kind := "function"
-	name := fn.Name.Name
 	signature := buildFuncSignature(fn)
+	name := funcDeclName(fn)
 
 	// If it has a receiver, it's a method
 	if fn.Recv != nil && len(fn.Recv.List) > 0 {
 		kind = "method"
 		recvType := extractReceiverType(fn.Recv.List[0].Type)
-		name = fmt.Sprintf("(%s).%s", recvType, fn.Name.Name)
 		signature = buildMethodSignature(fn, recvType)
 	}
 
